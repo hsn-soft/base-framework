@@ -155,4 +155,34 @@ public sealed class RedisConcurrencyTests(RedisFixture redis) : IAsyncLifetime
         Assert.Null(await endpointPod.TryAcquireAsync("nightly-job", 1, TimeSpan.FromSeconds(30)));
         Assert.NotEqual(taken.Holder, next.Holder);
     }
+
+    [Fact]
+    public async Task WhichJobsRun_IsSeenFromAnyPod_UntilThePlaceIsGivenBackOrTheLeaseEnds_WithoutTakingOrFreeingAnything()
+    {
+        string prefix = Prefix();
+        IConcurrencyLimiter endpointPod = await PodAsync(prefix);
+        IConcurrencyLimiter handlerPod = await PodAsync(prefix);
+        IConcurrencyLimiter watcher = await PodAsync(prefix);
+        IConcurrencyLease sync = (await endpointPod.TryAcquireAsync("sync", 1, TimeSpan.FromSeconds(30)))!;
+        IConcurrencyLease pull = (await endpointPod.TryAcquireAsync("pull", 1, TimeSpan.FromSeconds(30)))!;
+        await endpointPod.TryAcquireAsync("derive", 1, TimeSpan.FromMilliseconds(300));   // a short job whose lease runs out
+
+        IReadOnlyDictionary<string, bool> started = await watcher.GetRunningAsync(["sync", "pull", "derive", "idle"]);
+        Assert.Equal(new Dictionary<string, bool> { ["sync"] = true, ["pull"] = true, ["derive"] = true, ["idle"] = false }, started);
+
+        // the handler of another pod gives the place of "sync" back; "derive" ends by itself
+        await handlerPod.Attach("sync", sync.Holder).DisposeAsync();
+        IReadOnlyDictionary<string, bool> later = await watcher.GetRunningAsync(["sync", "pull", "derive", "idle"]);
+        using CancellationTokenSource bound = new(TimeSpan.FromSeconds(10));
+        while (later["derive"])   // the lease of "derive" ends by itself: wait for it, bounded
+        {
+            await Task.Delay(50, bound.Token);
+            later = await watcher.GetRunningAsync(["sync", "pull", "derive", "idle"]);
+        }
+
+        Assert.Equal(new Dictionary<string, bool> { ["sync"] = false, ["pull"] = true, ["derive"] = false, ["idle"] = false }, later);
+        Assert.Null(await watcher.TryAcquireAsync("pull", 1, TimeSpan.FromSeconds(30)));   // asking changed nothing: "pull" is still held
+        Assert.NotNull(await watcher.TryAcquireAsync("sync", 1, TimeSpan.FromSeconds(30)));
+        Assert.NotEqual(sync.Holder, pull.Holder);
+    }
 }

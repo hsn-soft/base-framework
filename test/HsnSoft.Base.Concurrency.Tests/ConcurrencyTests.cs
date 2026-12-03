@@ -67,6 +67,29 @@ public class ConcurrencyTests
     }
 
     [Fact]
+    public async Task WhichNamesRun_IsAnswerForEachNameAsked_AndAJobThatEndedOrWasGivenBackIsNotRunning()
+    {
+        ManualTime time = new();
+        InMemoryConcurrencyLimiter limiter = new(time);
+        IConcurrencyLease thirty = (await limiter.TryAcquireAsync("sync", 1, TimeSpan.FromSeconds(30)))!;
+        IConcurrencyLease hundred = (await limiter.TryAcquireAsync("pull", 1, TimeSpan.FromSeconds(100)))!;
+        IConcurrencyLease ten = (await limiter.TryAcquireAsync("derive", 1, TimeSpan.FromSeconds(10)))!;
+
+        IReadOnlyDictionary<string, bool> all = await limiter.GetRunningAsync(["sync", "pull", "derive", "never-ran", "sync"]);
+        Assert.Equal(new Dictionary<string, bool> { ["sync"] = true, ["pull"] = true, ["derive"] = true, ["never-ran"] = false }, all);
+
+        await ten.DisposeAsync();   // given back
+        time.Pass(TimeSpan.FromSeconds(31));   // the lease of the first ended
+        IReadOnlyDictionary<string, bool> later = await limiter.GetRunningAsync(["sync", "pull", "derive"]);
+
+        Assert.Equal(new Dictionary<string, bool> { ["sync"] = false, ["pull"] = true, ["derive"] = false }, later);
+        Assert.Empty(await limiter.GetRunningAsync([]));
+        Assert.NotNull(thirty);
+        Assert.NotNull(hundred);
+        await Assert.ThrowsAsync<ArgumentException>(async () => await limiter.GetRunningAsync([" "]));
+    }
+
+    [Fact]
     public async Task WhileTheMaximumHoldTheNames_EveryOtherCallerIsRefused_AtOnce()
     {
         InMemoryConcurrencyLimiter limiter = new();

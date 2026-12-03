@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -26,6 +27,14 @@ public interface IConcurrencyLimiter
     /// <param name="name">What is limited.</param>
     /// <param name="holder">The identity of the place, as the lease that took it said (<see cref="IConcurrencyLease.Holder"/>).</param>
     IConcurrencyLease Attach(string name, string holder);
+
+    /// <summary>
+    /// Which of the names have a place held <b>right now</b> (a holder whose lease has not ended): the answer has one entry for each name asked, <see langword="true"/> when the name is running. It reads only (nothing is taken or freed), by the clock of the store, and it sees a place
+    /// whatever pod holds it and whether it was handed over to an event handler or not. A job that ended (its place was given back, or its lease ran out) is <see langword="false"/>.
+    /// </summary>
+    /// <param name="names">The names of the limits (the same <c>name</c> given to <see cref="TryAcquireAsync"/> or to <c>[ConcurrencyLimit]</c>); each is looked up once.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    ValueTask<IReadOnlyDictionary<string, bool>> GetRunningAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken = default);
 }
 
 /// <summary>A place among the holders of a name. Disposing it gives the place back.</summary>

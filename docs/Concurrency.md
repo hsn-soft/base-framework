@@ -75,6 +75,16 @@ Only the **first** event of the endpoint carries the place, and the headers are 
 
 `limiter.Attach(name, holder)` is the lease of a place that another process took (`lease.Holder` is what travels): renew it, give it back; a place that has ended is not renewed, and giving it back frees nothing of another's.
 
+## Which jobs run now
+
+`IConcurrencyLimiter.GetRunningAsync(names)` answers, for each name asked, whether a place of it is held **right now**: `true` while a holder's lease has not ended, `false` when the place was given back (the endpoint ended, or the handler of a hand-off ended) or the lease ran out. It only reads: nothing is taken or freed, and the clock is the store's. It sees the place whatever pod holds it, so a job started by the scheduler in one pod shows as running in a page served by another. The answer has one entry for each distinct name (the names of `[ConcurrencyLimit]`).
+
+```csharp
+IReadOnlyDictionary<string, bool> running = await limiter.GetRunningAsync(["sync-admanager-account-tree", "generate-admanager-daily-report"]);
+```
+
+On Redis each name is one call (the keys are not assumed to be on one node) and a `true` means the sorted set of the name has a member whose score (the end of its lease) is in the future.
+
 ## The lease
 
 A holder has a lease that **ends by itself**: a pod that dies while it holds a place does not hold it for ever, the place is free again when the lease ends. The lease is therefore the longest the work is expected to take (`LeaseSeconds`, else `Concurrency:DefaultLeaseSeconds`, 60); work that runs longer renews it (`RenewAsync`, which says `false` when the lease had ended and the place was given to another). A lease that is too short lets a second run start while the first still works; one that is too long keeps a dead pod's place for that long.

@@ -56,6 +56,25 @@ public sealed class InMemoryConcurrencyLimiter(TimeProvider? time = null) : ICon
         return Guid.TryParseExact(holder, "N", out Guid id) ? new Lease(this, name, id) : throw new ArgumentException($"'{holder}' is not the holder of a place of this limiter.", nameof(holder));
     }
 
+    public ValueTask<IReadOnlyDictionary<string, bool>> GetRunningAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        DateTimeOffset now = _time.GetUtcNow();
+        Dictionary<string, bool> running = [with(StringComparer.Ordinal)];
+        lock (_gate)
+        {
+            foreach (string name in names)
+            {
+                ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                running[name] = _holders.TryGetValue(name, out Dictionary<Guid, DateTimeOffset>? holders) && holders.Values.Any(until => until > now);
+            }
+        }
+
+        return ValueTask.FromResult<IReadOnlyDictionary<string, bool>>(running);
+    }
+
     private bool Renew(string name, Guid id, TimeSpan leaseTime)
     {
         DateTimeOffset now = _time.GetUtcNow();
