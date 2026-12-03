@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
@@ -38,6 +40,13 @@ public sealed class RedisConcurrencyLimiter(IConnectionMultiplexer redis, IOptio
         return 1
         """;
 
+    // KEYS[1] the set: how many holders have a lease that has not ended (by the clock of Redis); it removes nothing
+    private const string RunningScript = """
+        local time = redis.call('TIME')
+        local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
+        return redis.call('ZCOUNT', KEYS[1], '(' .. now, '+inf')
+        """;
+
     private readonly ConcurrencyOptions _options = options.Value;
 
     public async ValueTask<IConcurrencyLease?> TryAcquireAsync(string name, int maxConcurrent, TimeSpan leaseTime, CancellationToken cancellationToken = default)
@@ -51,6 +60,23 @@ public sealed class RedisConcurrencyLimiter(IConnectionMultiplexer redis, IOptio
         string holder = Guid.NewGuid().ToString("N");
         RedisResult taken = await redis.GetDatabase().ScriptEvaluateAsync(AcquireScript, [key], [maxConcurrent, (long)leaseTime.TotalMilliseconds, holder]).ConfigureAwait(false);
         return (long)taken == 1 ? new Lease(redis, key, name, holder) : null;
+    }
+
+    public async ValueTask<IReadOnlyDictionary<string, bool>> GetRunningAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // one call for each name (the keys are not assumed to be on one node), all sent together
+        string[] distinct = [.. names.Distinct(StringComparer.Ordinal)];
+        IDatabase database = redis.GetDatabase();
+        Task<RedisResult>[] counts = [.. distinct.Select(name =>
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            return database.ScriptEvaluateAsync(RunningScript, [KeyOf(name)]);
+        })];
+        RedisResult[] results = await Task.WhenAll(counts).ConfigureAwait(false);
+        return distinct.Zip(results, (name, count) => (name, running: (long)count > 0)).ToDictionary(entry => entry.name, entry => entry.running, StringComparer.Ordinal);
     }
 
     public IConcurrencyLease Attach(string name, string holder)

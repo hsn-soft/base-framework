@@ -239,6 +239,8 @@ public sealed class ConcurrencyHandoffObserverTests
 
         public ValueTask<IConcurrencyLease?> TryAcquireAsync(string name, int maxConcurrent, TimeSpan leaseTime, CancellationToken cancellationToken = default) => ValueTask.FromResult<IConcurrencyLease?>(null);
 
+        public ValueTask<IReadOnlyDictionary<string, bool>> GetRunningAsync(IReadOnlyCollection<string> names, CancellationToken cancellationToken = default) => ValueTask.FromResult<IReadOnlyDictionary<string, bool>>(names.ToDictionary(name => name, _ => false));
+
         public IConcurrencyLease Attach(string name, string holder)
         {
             Attached.Add((name, holder));
