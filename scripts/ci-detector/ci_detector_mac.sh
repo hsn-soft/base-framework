@@ -145,7 +145,7 @@ stage host-namespaces "Host root namespaces" python3 scripts/ci-detector/ci-chec
 stage framework-references "Framework project references" python3 scripts/ci-detector/ci-force-framework-references-rules.py
 stage release-scripts "Release scripts (their tests)" python3 -m unittest discover -s scripts/versioning -p "test_*.py"
 
-stage restore "Restore" dotnet restore HsnSoft.Base.sln --verbosity minimal && RESTORED=true || RESTORED=false
+stage restore "Restore" dotnet restore HsnSoft.Base.sln --verbosity minimal --force --no-cache -p:TreatWarningsAsErrors=true --configfile NuGet.Config && RESTORED=true || RESTORED=false
 if [ "$RESTORED" = true ]; then
     stage format-cs "Format (C#)" format_cs
 else
