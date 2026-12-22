@@ -92,7 +92,7 @@ public class RepositoryResultsTests
     {
         BaseHttpException exception = RepositoryException.NotFound("Order");
 
-        Assert.IsAssignableFrom<ILocalizableError>(exception);
+        Assert.IsType<ILocalizableError>(exception, exactMatch: false);
         Assert.True(KnownExceptions.IsKnown(exception));
     }
 

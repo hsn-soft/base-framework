@@ -388,7 +388,7 @@ public sealed class EfCoreWriteResultTests : IAsyncLifetime, IDisposable
 
         RepositoryException failed = await Assert.ThrowsAsync<RepositoryException>(() => Plains(scope).DeleteAsync(new Plain(5, "x")));
 
-        Assert.IsAssignableFrom<BaseHttpException>(failed);
+        Assert.IsType<BaseHttpException>(failed, exactMatch: false);
         Assert.Equal(RepositoryException.NotFoundMessageKey, failed.MessageKey);
         Assert.Equal(nameof(Plain), Assert.Single(failed.MessageArgs));
         Assert.Equal(nameof(Plain), failed.Data["entity"]);
@@ -407,7 +407,7 @@ public sealed class EfCoreWriteResultTests : IAsyncLifetime, IDisposable
 
         Assert.Equal((RepositoryFailure.DuplicateKey, 409, RepositoryException.DuplicateCode, nameof(Badge)), (failed.Failure, failed.HttpStatusCode, failed.ErrorCode, failed.EntityName));
         Assert.Contains("Code", failed.Constraint, StringComparison.Ordinal);   // SQLite names the columns
-        Assert.IsAssignableFrom<DbUpdateException>(failed.InnerException);
+        Assert.IsType<DbUpdateException>(failed.InnerException, exactMatch: false);
         Assert.DoesNotContain("A-1", failed.Message, StringComparison.Ordinal);   // the value that is duplicated is not told
         Assert.DoesNotContain("A-1", string.Join(' ', failed.Data.Values.Cast<object>()), StringComparison.Ordinal);
     }
