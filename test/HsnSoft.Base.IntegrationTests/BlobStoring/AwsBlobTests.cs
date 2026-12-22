@@ -10,9 +10,9 @@ public sealed class AwsBlobTests(MinioFixture minio) : BlobStoreContractTests
     protected override async Task<IHost> StartAsync()
     {
         IConfiguration configuration = Support.Configuration(
-            ("AwsS3:ServiceUrl", $"http://{minio.Container.Hostname}:{minio.Container.GetMappedPublicPort(9000)}"),
-            ("AwsS3:AccessKey", minio.Container.GetAccessKey()),
-            ("AwsS3:SecretKey", minio.Container.GetSecretKey()));
+            ("AwsS3:ServiceUrl", $"http://{minio.HostAndPort}"),
+            ("AwsS3:AccessKey", minio.AccessKey),
+            ("AwsS3:SecretKey", minio.SecretKey));
         return await Support.StartHostAsync(services => services.AddAwsBlobStoring(configuration));
     }
 
