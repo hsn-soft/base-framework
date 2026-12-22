@@ -15,12 +15,9 @@ public static class StringHelper
     {
         string text = Strip(Transliterate(value ?? string.Empty)).ToUpperInvariant();
         StringBuilder result = new(text.Length);
-        foreach (char character in text)
+        foreach (char character in text.Where(character => character is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '@' or '.' or '-' or '_' or '+'))
         {
-            if (character is (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '@' or '.' or '-' or '_' or '+')
-            {
-                result.Append(character);
-            }
+            result.Append(character);
         }
 
         return result.ToString();

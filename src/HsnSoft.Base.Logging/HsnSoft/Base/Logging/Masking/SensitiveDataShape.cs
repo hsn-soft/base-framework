@@ -79,7 +79,7 @@ public static class SensitiveDataShape
         }
         else if (current != typeof(string) && typeof(IEnumerable).IsAssignableFrom(current))
         {
-            Type? generic = current.IsGenericType ? current.GetGenericArguments().Last() : current.GetInterfaces().FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
+            Type? generic = current.IsGenericType ? current.GetGenericArguments()[^1] : current.GetInterfaces().FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IEnumerable<>))?.GetGenericArguments()[0];
             if (generic is null)
             {
                 return null;

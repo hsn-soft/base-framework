@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using HsnSoft.Base.Data;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +39,7 @@ public interface IStartupLockProvider
 }
 
 /// <summary>The name of the connection string of the database of a context: what the startup steps of the context (<c>EnsureDatabaseCreatedAsync</c>) lock and ask the ownership of.</summary>
+[SuppressMessage("Major Code Smell", "S2326", Justification = "TContext names the context the startup steps are for: the type is what the service container resolves them by, and no member needs it.")]
 public sealed record StartupContext<TContext>(string ConnectionName)
     where TContext : DbContext;
 

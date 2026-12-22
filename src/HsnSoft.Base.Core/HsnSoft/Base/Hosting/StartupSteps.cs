@@ -32,8 +32,10 @@ public static partial class StartupSteps
         ILogger? logger = services.GetService<ILoggerFactory>()?.CreateLogger(typeof(StartupSteps).FullName!);
         TimeSpan delay = retryDelay ?? TimeSpan.FromSeconds(2);
 
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+        while (true)
         {
+            attempt++;
             try
             {
                 await step(CancellationToken.None).ConfigureAwait(false);

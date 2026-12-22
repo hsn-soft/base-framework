@@ -29,8 +29,10 @@ public static class PublishRetry
         ArgumentNullException.ThrowIfNull(isTransient);
         ArgumentNullException.ThrowIfNull(onRetry);
 
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+        while (true)
         {
+            attempt++;
             try
             {
                 await action().ConfigureAwait(false);

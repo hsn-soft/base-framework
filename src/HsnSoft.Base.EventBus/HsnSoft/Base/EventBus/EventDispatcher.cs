@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -352,8 +353,10 @@ public sealed partial class EventDispatcher(
     {
         int maxAttempts = Math.Max(1, _options.MaxHandlerAttempts);
 
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+        while (true)
         {
+            attempt++;
             attempts.Count = attempt;
             try
             {
@@ -406,6 +409,7 @@ public sealed partial class EventDispatcher(
         }
     }
 
+    [SuppressMessage("Major Code Smell", "S3011", Justification = "Invoke<TEvent> is the own private generic method of this class; it is closed over the event type by reflection, and it is not reachable from outside.")]
     private static Func<object, object, CancellationToken, Task> CreateInvoker(Type eventType)
         => typeof(EventDispatcher)
             .GetMethod(nameof(Invoke), BindingFlags.NonPublic | BindingFlags.Static)!

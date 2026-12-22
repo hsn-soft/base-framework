@@ -51,11 +51,11 @@ public static class BaseCollectionExtensions
         ArgumentNullException.ThrowIfNull(predicate);
         ArgumentNullException.ThrowIfNull(factory);
 
-        foreach (T item in source)
+        using (IEnumerator<T> found = source.Where(predicate).GetEnumerator())
         {
-            if (predicate(item))
+            if (found.MoveNext())
             {
-                return item;
+                return found.Current;
             }
         }
 

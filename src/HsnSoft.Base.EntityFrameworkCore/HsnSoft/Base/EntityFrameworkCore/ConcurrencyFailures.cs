@@ -21,7 +21,8 @@ internal static class ConcurrencyFailures
         List<EntityEntry> missing = [];
         foreach (EntityEntry entry in exception.Entries)
         {
-            if (IsGone(entry, await entry.GetDatabaseValuesAsync(cancellationToken).ConfigureAwait(false)))
+            PropertyValues? stored = await entry.GetDatabaseValuesAsync(cancellationToken).ConfigureAwait(false);
+            if (IsGone(entry, stored))
             {
                 missing.Add(entry);
             }

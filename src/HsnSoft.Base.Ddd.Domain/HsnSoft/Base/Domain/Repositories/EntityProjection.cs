@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -49,6 +50,7 @@ public static class EntityProjection
             : throw new InvalidOperationException($"{typeof(TDto).Name} reaches another object or a list of {typeof(TEntity).Name}, which an entity in memory does not have: read the DTO from the repository (FindAsync<{typeof(TDto).Name}>) instead.");
     }
 
+    [SuppressMessage("Major Code Smell", "S2743", Justification = "One selector, mapper and flatness check for each closed (entity, DTO) pair is the point: they are built once for each pair.")]
     private static class Cache<TEntity, TDto>
         where TEntity : class
         where TDto : class

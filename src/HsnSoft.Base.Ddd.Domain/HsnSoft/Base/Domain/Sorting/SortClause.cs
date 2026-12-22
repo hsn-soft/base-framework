@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 
 namespace HsnSoft.Base.Domain.Sorting;
@@ -10,6 +11,7 @@ public interface ISortVisitor<TEntity>
 }
 
 /// <summary>One <c>field asc|desc</c> of a sorting, with the expression that sorts by it.</summary>
+[SuppressMessage("Major Code Smell", "S1694", Justification = "A public type of the package that a service may already derive from: turning it into an interface would break it.")]
 public abstract class SortClause<TEntity>
 {
     public abstract void Accept(ISortVisitor<TEntity> visitor);

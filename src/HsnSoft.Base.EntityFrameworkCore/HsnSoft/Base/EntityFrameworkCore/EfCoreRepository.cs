@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
@@ -19,6 +20,7 @@ namespace HsnSoft.Base.EntityFrameworkCore;
 /// <see cref="IRepository{TEntity, TKey}"/> for a relational store: the queries of a service's entity, written once. The query filters of the context (soft delete, tenants: <see cref="BaseDbContext"/>) apply to every
 /// method but <c>AnyAsync(..., ignoreFilters: true)</c>. A service that needs more derives from it and adds its own methods (<c>class EfCoreUserRepository(IdentityDbContext db) : EfCoreRepository&lt;IdentityDbContext, User, Guid&gt;(db), IUserRepository</c>).
 /// </summary>
+[SuppressMessage("Major Code Smell", "S2436", Justification = "The context, the entity and its key are what the repository is made of; the public type is the one a service derives from, so its generic parameters are not reduced.")]
 public class EfCoreRepository<TContext, TEntity, TKey>(TContext db) : IEfCoreRepository<TEntity, TKey>
     where TContext : DbContext
     where TEntity : class, IEntity<TKey>

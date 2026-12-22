@@ -99,27 +99,27 @@ public sealed record BrowserRequest
     {
         if (Url is null == string.IsNullOrEmpty(Html))
         {
-            throw new ArgumentException("A request has an address or HTML, one of them.", nameof(BrowserRequest));
+            throw new ArgumentException("A request has an address or HTML, one of them.");
         }
 
         if (Url is not null && (!Url.IsAbsoluteUri || Url.Scheme is not ("http" or "https")))
         {
-            throw new ArgumentException("The address has to be an absolute http or https address.", nameof(BrowserRequest));
+            throw new ArgumentException("The address has to be an absolute http or https address.");
         }
 
         if (ViewportWidth is < 100 or > 10_000 || ViewportHeight is < 100 or > 10_000)
         {
-            throw new ArgumentException("The viewport has to be between 100 and 10000 pixels each way.", nameof(BrowserRequest));
+            throw new ArgumentException("The viewport has to be between 100 and 10000 pixels each way.");
         }
 
         if (Scripts is not null && Scripts.Any(script => string.IsNullOrWhiteSpace(script.Key) || string.IsNullOrWhiteSpace(script.Value)))
         {
-            throw new ArgumentException("A script has a name and a source.", nameof(BrowserRequest));
+            throw new ArgumentException("A script has a name and a source.");
         }
 
         if (TimeoutSeconds is < 1 or > 600)
         {
-            throw new ArgumentException("The timeout has to be between 1 and 600 seconds.", nameof(BrowserRequest));
+            throw new ArgumentException("The timeout has to be between 1 and 600 seconds.");
         }
     }
 }

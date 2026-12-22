@@ -59,11 +59,15 @@ public static class EnumExtensions
     private static class EnumDisplay<TEnum>
         where TEnum : struct, Enum
     {
-        public static readonly FrozenDictionary<TEnum, string> Prompts;
-        public static readonly FrozenDictionary<TEnum, string> Names;
-        public static readonly FrozenDictionary<string, TEnum> Values;
+        private static readonly (FrozenDictionary<TEnum, string> Prompts, FrozenDictionary<TEnum, string> Names, FrozenDictionary<string, TEnum> Values) s_tables = Load();
 
-        static EnumDisplay()
+        public static FrozenDictionary<TEnum, string> Prompts => s_tables.Prompts;
+
+        public static FrozenDictionary<TEnum, string> Names => s_tables.Names;
+
+        public static FrozenDictionary<string, TEnum> Values => s_tables.Values;
+
+        private static (FrozenDictionary<TEnum, string> Prompts, FrozenDictionary<TEnum, string> Names, FrozenDictionary<string, TEnum> Values) Load()
         {
             Dictionary<TEnum, string> prompts = [];
             Dictionary<TEnum, string> names = [];
@@ -80,9 +84,7 @@ public static class EnumExtensions
                 values.TryAdd(prompt, member);
             }
 
-            Prompts = prompts.ToFrozenDictionary();
-            Names = names.ToFrozenDictionary();
-            Values = values.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+            return (prompts.ToFrozenDictionary(), names.ToFrozenDictionary(), values.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
         }
     }
 }

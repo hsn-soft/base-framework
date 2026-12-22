@@ -1,12 +1,14 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 
 namespace HsnSoft.Base.Logging.Masking;
 
 /// <summary>A value of a log as a tree a provider turns into its own: a plain value, an object with its properties, a dictionary or a list.</summary>
+[SuppressMessage("Major Code Smell", "S2094", Justification = "The common base of the nodes of the tree; each node record adds its own members.")]
 public abstract record MaskedNode;
 
 /// <summary>A plain value (text, number, date, ...) or <see langword="null"/>.</summary>
