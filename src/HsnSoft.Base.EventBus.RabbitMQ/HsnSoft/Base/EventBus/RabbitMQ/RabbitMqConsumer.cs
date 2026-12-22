@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -481,7 +480,7 @@ public sealed partial class RabbitMqConsumer(
 
     // a message that came through the exchange has its event name as routing key; one put straight on a queue only has "{consumer}_{event}"
     private static string ResolveEventName(BasicDeliverEventArgs args)
-        => string.IsNullOrWhiteSpace(args.Exchange) ? args.RoutingKey.Split('_').Last() : args.RoutingKey;
+        => string.IsNullOrWhiteSpace(args.Exchange) ? args.RoutingKey[(args.RoutingKey.LastIndexOf('_') + 1)..] : args.RoutingKey;
 
     [LoggerMessage(EventId = 4001, EventName = "RABBITMQ_CONSUMER_SUBSCRIBED", Level = LogLevel.Information, Message = "{Queue} => channel {Channel}: SUBSCRIBED")]
     private static partial void LogSubscribed(ILogger logger, string queue, int channel);

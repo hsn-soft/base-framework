@@ -70,20 +70,17 @@ public record ParentMessageEnvelope
             return null;
         }
 
-        foreach (KeyValuePair<string, JsonElement> header in Headers)
+        if (Headers.Where(header => string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase)).Select(header => (JsonElement?)header.Value).FirstOrDefault() is not { } value)
         {
-            if (string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return header.Value.ValueKind switch
-                {
-                    JsonValueKind.String => header.Value.GetString(),
-                    JsonValueKind.Null or JsonValueKind.Undefined => null,
-                    _ => header.Value.GetRawText(),
-                };
-            }
+            return null;
         }
 
-        return null;
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString(),
+            JsonValueKind.Null or JsonValueKind.Undefined => null,
+            _ => value.GetRawText(),
+        };
     }
 
     /// <summary>Sets a header; a <see langword="null"/> value removes it.</summary>

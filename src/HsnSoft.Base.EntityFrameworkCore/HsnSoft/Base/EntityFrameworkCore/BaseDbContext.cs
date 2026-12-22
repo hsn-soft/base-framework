@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -23,6 +24,7 @@ public abstract class BaseDbContext(DbContextOptions options, IDataFilter? dataF
 
     private const string MySqlProviderName = "MySql.EntityFrameworkCore";
 
+    [SuppressMessage("Major Code Smell", "S3011", Justification = "The method is the own protected generic method of this class; it is made generic for each entity type by reflection, and it is not reachable from outside.")]
     private static readonly MethodInfo s_configureFilter = typeof(BaseDbContext).GetMethod(nameof(ConfigureEntityFilters), BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     /// <summary>The switch of the filters, for the filters a derived context adds (EF turns what a filter reads from the context into parameters of the query).</summary>

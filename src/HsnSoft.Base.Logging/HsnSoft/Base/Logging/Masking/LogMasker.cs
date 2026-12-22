@@ -153,12 +153,9 @@ public sealed class LogMasker : ILogMasker
                 break;
 
             case JsonArray array:
-                foreach (JsonNode? item in array)
+                foreach (JsonNode item in array.OfType<JsonNode>())
                 {
-                    if (item is not null)
-                    {
-                        MaskNode(item, keys);
-                    }
+                    MaskNode(item, keys);
                 }
 
                 break;

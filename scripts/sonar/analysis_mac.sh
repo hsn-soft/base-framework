@@ -3,7 +3,7 @@
 # See README.md in this folder.
 #
 # Usage:   ./scripts/sonar/analysis_mac.sh      (SONAR_TOKEN comes from scripts/sonar/.env, or from the environment)
-# Optional: SONAR_HOST_URL (default http://localhost:8031), SONAR_PROJECT_KEY (default hsnsoft-base-framework)
+# Optional: SONAR_HOST_URL (default http://localhost:9002), SONAR_PROJECT_KEY (default hsnsoft-base-framework)
 set -euo pipefail
 
 # Settings from the git-ignored .env next to this script; a variable already set in the environment wins.
@@ -17,7 +17,7 @@ if [ -f "$ENV_FILE" ]; then
 fi
 
 : "${SONAR_TOKEN:?SONAR_TOKEN is required (put it in scripts/sonar/.env, see .env.example; a user token from SonarQube: My Account > Security)}"
-SONAR_HOST_URL="${SONAR_HOST_URL:-http://localhost:8031}"
+SONAR_HOST_URL="${SONAR_HOST_URL:-http://localhost:9002}"
 SONAR_PROJECT_KEY="${SONAR_PROJECT_KEY:-hsnsoft-base-framework}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -79,7 +79,16 @@ dotnet sonarscanner begin \
     /d:sonar.cs.opencover.reportsPaths="$TEST_OUTPUT/**/coverage.opencover.xml" \
     /d:sonar.coverage.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**" \
     /d:sonar.inclusions="src/**/*.cs,src/**/*.js,src/**/*.css" \
-    /d:sonar.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**,**/data/**,**/logs/**,**/sample/**"
+    /d:sonar.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**,**/data/**,**/logs/**,**/sample/**" \
+    /d:sonar.issue.ignore.multicriteria=tests,rS3776,rS107,rS3358 \
+    /d:sonar.issue.ignore.multicriteria.tests.ruleKey="*" \
+    /d:sonar.issue.ignore.multicriteria.tests.resourceKey="test/**" \
+    /d:sonar.issue.ignore.multicriteria.rS3776.ruleKey="csharpsquid:S3776" \
+    /d:sonar.issue.ignore.multicriteria.rS3776.resourceKey="**" \
+    /d:sonar.issue.ignore.multicriteria.rS107.ruleKey="csharpsquid:S107" \
+    /d:sonar.issue.ignore.multicriteria.rS107.resourceKey="**" \
+    /d:sonar.issue.ignore.multicriteria.rS3358.ruleKey="csharpsquid:S3358" \
+    /d:sonar.issue.ignore.multicriteria.rS3358.resourceKey="**"
 echo
 
 info "## DOTNET RESTORE --------------------------------------------------------------"

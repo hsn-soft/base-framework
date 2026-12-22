@@ -170,7 +170,7 @@ Invoke-Stage "host-namespaces" "Host root namespaces" { & $python scripts/ci-det
 Invoke-Stage "framework-references" "Framework project references" { & $python scripts/ci-detector/ci-force-framework-references-rules.py } | Out-Null
 Invoke-Stage "release-scripts" "Release scripts (their tests)" { & $python -m unittest discover -s scripts/versioning -p "test_*.py" } | Out-Null
 
-$restored = Invoke-Stage "restore" "Restore" { dotnet restore HsnSoft.Base.sln --verbosity minimal }
+$restored = Invoke-Stage "restore" "Restore" { dotnet restore HsnSoft.Base.sln --verbosity minimal --force --no-cache -p:TreatWarningsAsErrors=true --configfile NuGet.Config }
 if ($restored)
 {
     Invoke-Stage "format-cs" "Format (C#)" {

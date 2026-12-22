@@ -48,6 +48,11 @@ public static class EnvFile
     {
         ArgumentNullException.ThrowIfNull(lines);
 
+        return ParseLines(lines);
+    }
+
+    private static IEnumerable<KeyValuePair<string, string?>> ParseLines(IEnumerable<string> lines)
+    {
         foreach (string raw in lines)
         {
             string line = raw.Trim();

@@ -17,6 +17,8 @@ namespace HsnSoft.Base.AspNetCore;
 /// </summary>
 internal static class ModelStateTranslator
 {
+    private const string InvalidValueKey = "Validation:InvalidValue";
+
     public static List<string> Translate(ActionContext context)
     {
         IServiceProvider services = context.HttpContext.RequestServices;
@@ -54,7 +56,7 @@ internal static class ModelStateTranslator
         {
             return key is "" or "$" && (error.Exception is null or JsonException)
                 ? localizer?.Find("Validation:InvalidJson") ?? "The request is not valid JSON."
-                : localizer?.Find("Validation:InvalidValue", label) ?? $"{label} has an invalid value.";
+                : localizer?.Find(InvalidValueKey, label) ?? $"{label} has an invalid value.";
         }
 
         // what an attribute found
@@ -66,7 +68,7 @@ internal static class ModelStateTranslator
             }
         }
 
-        return string.IsNullOrWhiteSpace(error.ErrorMessage) ? localizer?.Find("Validation:InvalidValue", label) ?? $"{label} has an invalid value." : error.ErrorMessage;
+        return string.IsNullOrWhiteSpace(error.ErrorMessage) ? localizer?.Find(InvalidValueKey, label) ?? $"{label} has an invalid value." : error.ErrorMessage;
     }
 
     private static (string Key, object?[] Args)? Of(ValidationAttribute attribute, string label) => attribute switch
@@ -74,7 +76,7 @@ internal static class ModelStateTranslator
         RequiredAttribute => ("Validation:Required", [label]),
         NotWhiteSpaceAttribute => ("Validation:IsNotEmpty", [label]),
         NoBlankItemsAttribute => ("Validation:ItemsNotBlank", [label]),
-        NotDefaultAttribute => ("Validation:InvalidValue", [label]),
+        NotDefaultAttribute => (InvalidValueKey, [label]),
         StringLengthAttribute { MinimumLength: 0 } length => ("Validation:MaxLength", [label, length.MaximumLength]),
         StringLengthAttribute length => ("Validation:Length", [label, length.MinimumLength, length.MaximumLength]),
         MaxLengthAttribute max => ("Validation:MaxLength", [label, max.Length]),
@@ -87,7 +89,7 @@ internal static class ModelStateTranslator
         RegularExpressionAttribute => ("Validation:Pattern", [label]),
         CompareAttribute compare => ("Validation:Compare", [label, compare.OtherProperty]),
         // the others of the standard ones (EnumDataType, AllowedValues, DeniedValues, CreditCard, Base64String, FileExtensions, ...) have no text of their own: the value is not a valid one
-        _ when attribute.GetType().Namespace is "System.ComponentModel.DataAnnotations" => ("Validation:InvalidValue", [label]),
+        _ when attribute.GetType().Namespace is "System.ComponentModel.DataAnnotations" => (InvalidValueKey, [label]),
         _ => null,
     };
 

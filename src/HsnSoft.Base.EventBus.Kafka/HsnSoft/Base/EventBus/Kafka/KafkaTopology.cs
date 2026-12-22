@@ -32,8 +32,10 @@ internal static class KafkaTopology
     // a stopping service (or a caller that gave up) does not wait for the next try
     internal static async Task RetryAsync(Func<Task> action, int attempts, TimeSpan delay, CancellationToken cancellationToken = default)
     {
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+        while (true)
         {
+            attempt++;
             cancellationToken.ThrowIfCancellationRequested();
             try
             {

@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -78,7 +77,7 @@ public sealed class BaseEntityInterceptor(IAuditPropertySetter audit) : SaveChan
         // what the entity owns (its lines) is kept with it
         foreach (CollectionEntry collection in entry.Collections.Where(collection => collection.Metadata.TargetEntityType.IsOwned()))
         {
-            foreach (object owned in (IEnumerable?)collection.CurrentValue ?? Array.Empty<object>())
+            foreach (object owned in collection.CurrentValue ?? Array.Empty<object>())
             {
                 context.Entry(owned).State = EntityState.Unchanged;
             }

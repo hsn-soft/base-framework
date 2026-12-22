@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -21,6 +23,8 @@ internal sealed partial class SwaggerDocumentRewriter(
 {
     internal const string HttpClientName = "HsnSoft.Base.AspNetCore.SwaggerGateway";
 
+    private const char Slash = '/';
+
     private static readonly JsonSerializerOptions s_write = new() { WriteIndented = true };
 
     private readonly SwaggerGatewayOptions _options = options.Value;
@@ -41,7 +45,7 @@ internal sealed partial class SwaggerDocumentRewriter(
 
     private async Task<string> FetchAsync(SwaggerServiceDefinition service, CancellationToken cancellationToken)
     {
-        Uri address = new(new Uri(service.Origin.TrimEnd('/') + "/"), service.SwaggerPath.TrimStart('/'));
+        Uri address = new(new Uri(service.Origin.TrimEnd(Slash) + Slash), service.SwaggerPath.TrimStart(Slash));
         int attempts = _options.RetryCount + 1;
         Exception? last = null;
 
@@ -89,13 +93,10 @@ internal sealed partial class SwaggerDocumentRewriter(
         if (root["paths"] is JsonObject paths)
         {
             JsonObject rewritten = [];
-            foreach (KeyValuePair<string, JsonNode?> path in paths)
+            // a path outside the prefix is one this gateway does not forward (the service's other gateway's, a health endpoint): it is not shown
+            foreach (KeyValuePair<string, JsonNode?> path in paths.Where(path => path.Key.StartsWith(service.DownstreamPathPrefix, StringComparison.OrdinalIgnoreCase)))
             {
-                // a path outside the prefix is one this gateway does not forward (the service's other gateway's, a health endpoint): it is not shown
-                if (path.Key.StartsWith(service.DownstreamPathPrefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    rewritten[service.GatewayPathPrefix + path.Key[service.DownstreamPathPrefix.Length..]] = path.Value?.DeepClone();
-                }
+                rewritten[service.GatewayPathPrefix + path.Key[service.DownstreamPathPrefix.Length..]] = path.Value?.DeepClone();
             }
 
             root["paths"] = rewritten;
@@ -108,5 +109,6 @@ internal sealed partial class SwaggerDocumentRewriter(
     private static partial void LogFetchFailed(ILogger logger, Exception? exception, string service, int attempt, int attempts);
 }
 
+[SuppressMessage("Major Code Smell", "S3871", Justification = "Only this rewriter throws and catches it; it is not part of the API of the package.")]
 internal sealed class SwaggerServiceUnavailableException(string service, Exception? inner)
     : Exception($"The Swagger document of '{service}' could not be fetched.", inner);

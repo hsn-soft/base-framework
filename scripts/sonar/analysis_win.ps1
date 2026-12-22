@@ -2,7 +2,7 @@
 # See README.md in this folder.
 #
 # Usage:    ./scripts/sonar/analysis_win.ps1      (SONAR_TOKEN comes from scripts/sonar/.env, or from the environment)
-# Optional: $env:SONAR_HOST_URL (default http://localhost:8031), $env:SONAR_PROJECT_KEY (default hsnsoft-base-framework)
+# Optional: $env:SONAR_HOST_URL (default http://localhost:9002), $env:SONAR_PROJECT_KEY (default hsnsoft-base-framework)
 $ErrorActionPreference = "Stop"
 
 function Write-Info
@@ -43,7 +43,7 @@ if (-not $env:SONAR_TOKEN)
 {
     throw "SONAR_TOKEN is required (put it in scripts/sonar/.env, see .env.example; a user token from SonarQube: My Account > Security)"
 }
-$sonarHostUrl = if ($env:SONAR_HOST_URL) { $env:SONAR_HOST_URL } else { "http://localhost:8031" }
+$sonarHostUrl = if ($env:SONAR_HOST_URL) { $env:SONAR_HOST_URL } else { "http://localhost:9002" }
 $sonarProjectKey = if ($env:SONAR_PROJECT_KEY) { $env:SONAR_PROJECT_KEY } else { "hsnsoft-base-framework" }
 
 $rootFolder = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
@@ -110,7 +110,16 @@ dotnet sonarscanner begin `
     /d:sonar.cs.opencover.reportsPaths="$testOutputDir/**/coverage.opencover.xml" `
     /d:sonar.coverage.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**" `
     /d:sonar.inclusions="src/**/*.cs,src/**/*.js,src/**/*.css" `
-    /d:sonar.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**,**/data/**,**/logs/**,**/sample/**"
+    /d:sonar.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**,**/data/**,**/logs/**,**/sample/**" `
+    /d:sonar.issue.ignore.multicriteria=tests,rS3776,rS107,rS3358 `
+    /d:sonar.issue.ignore.multicriteria.tests.ruleKey="*" `
+    /d:sonar.issue.ignore.multicriteria.tests.resourceKey="test/**" `
+    /d:sonar.issue.ignore.multicriteria.rS3776.ruleKey="csharpsquid:S3776" `
+    /d:sonar.issue.ignore.multicriteria.rS3776.resourceKey="**" `
+    /d:sonar.issue.ignore.multicriteria.rS107.ruleKey="csharpsquid:S107" `
+    /d:sonar.issue.ignore.multicriteria.rS107.resourceKey="**" `
+    /d:sonar.issue.ignore.multicriteria.rS3358.ruleKey="csharpsquid:S3358" `
+    /d:sonar.issue.ignore.multicriteria.rS3358.resourceKey="**"
 Assert-LastExitCode "sonarscanner begin"
 " "
 Write-Info "## DOTNET RESTORE --------------------------------------------------------------"

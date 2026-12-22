@@ -20,7 +20,7 @@ public static class JsonDataMasking
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         object? masked = MaskObjectRecursive(clone!, visited);
 
-        return (T)masked!;
+        return (T)masked;
     }
 
     private static object MaskObjectRecursive(object instance, HashSet<object> visited)

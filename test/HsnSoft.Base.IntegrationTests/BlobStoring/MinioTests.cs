@@ -9,9 +9,9 @@ public sealed class MinioTests(MinioFixture minio) : BlobStoreContractTests
     protected override async Task<IHost> StartAsync()
     {
         IConfiguration configuration = Support.Configuration(
-            ("Minio:Endpoint", $"{minio.Container.Hostname}:{minio.Container.GetMappedPublicPort(9000)}"),
-            ("Minio:AccessKey", minio.Container.GetAccessKey()),
-            ("Minio:SecretKey", minio.Container.GetSecretKey()));
+            ("Minio:Endpoint", minio.HostAndPort),
+            ("Minio:AccessKey", minio.AccessKey),
+            ("Minio:SecretKey", minio.SecretKey));
         return await Support.StartHostAsync(services => services.AddMinioBlobStoring(configuration));
     }
 

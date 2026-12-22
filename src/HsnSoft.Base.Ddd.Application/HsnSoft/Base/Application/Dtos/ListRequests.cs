@@ -47,10 +47,7 @@ public class LimitedDataRequestDto : ILimitedDataRequest, IValidatableObject
         ArgumentNullException.ThrowIfNull(validationContext);
 
         int limit = (validationContext.GetService(typeof(IOptions<PagingOptions>)) as IOptions<PagingOptions>)?.Value.MaxResultCountLimit ?? new PagingOptions().MaxResultCountLimit;
-        if (MaxResultCount > limit)
-        {
-            yield return new ValidationResult($"MaxResultCount is at most {limit}.", [nameof(MaxResultCount)]);
-        }
+        return MaxResultCount > limit ? [new ValidationResult($"MaxResultCount is at most {limit}.", [nameof(MaxResultCount)])] : [];
     }
 }
 

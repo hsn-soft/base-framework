@@ -36,7 +36,8 @@ public sealed class RedisRateLimiter(IConnectionMultiplexer redis, IOptions<Rate
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(window, TimeSpan.Zero);
         cancellationToken.ThrowIfCancellationRequested();
 
-        RedisResult[] counted = (RedisResult[])(await redis.GetDatabase().ScriptEvaluateAsync(CountScript, [$"{_options.KeyPrefix}:{name}:{key}"], [(long)window.TotalMilliseconds]).ConfigureAwait(false))!;
+        RedisResult result = await redis.GetDatabase().ScriptEvaluateAsync(CountScript, [$"{_options.KeyPrefix}:{name}:{key}"], [(long)window.TotalMilliseconds]).ConfigureAwait(false);
+        RedisResult[] counted = (RedisResult[]?)result ?? throw new InvalidOperationException("The script of the count gave no result.");
         long count = (long)counted[0];
         long leftMilliseconds = (long)counted[1];
         return new RateLimitResult(count <= permits, (int)Math.Max(0, permits - count), TimeSpan.FromMilliseconds(leftMilliseconds));

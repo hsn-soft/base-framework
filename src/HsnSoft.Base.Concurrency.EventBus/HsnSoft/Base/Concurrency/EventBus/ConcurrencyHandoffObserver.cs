@@ -68,7 +68,7 @@ public sealed partial class ConcurrencyHandoffObserver(IConcurrencyLimiter limit
         public Heartbeat(IConcurrencyLease lease, TimeSpan leaseTime, TimeProvider time, ILogger logger)
         {
             TimeSpan period = leaseTime / 3 < TimeSpan.FromMilliseconds(10) ? TimeSpan.FromMilliseconds(10) : leaseTime / 3;
-            _loop = Task.Run(() => RunAsync(lease, leaseTime, period, time, logger, _stop.Token));
+            _loop = Task.Run(() => RunAsync(lease, leaseTime, period, time, logger, _stop.Token), CancellationToken.None);
         }
 
         private static async Task RunAsync(IConcurrencyLease lease, TimeSpan leaseTime, TimeSpan period, TimeProvider time, ILogger logger, CancellationToken stop)
