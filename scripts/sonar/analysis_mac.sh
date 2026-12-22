@@ -80,9 +80,15 @@ dotnet sonarscanner begin \
     /d:sonar.coverage.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**" \
     /d:sonar.inclusions="src/**/*.cs,src/**/*.js,src/**/*.css" \
     /d:sonar.exclusions="test/**,scripts/**,**/Migrations/**,**/*Test*.cs,**/*Test*/**,**/tmp/**,**/Tmp/**,**/TMP/**,**/*.js,**/*.css,**/node_modules/**,**/data/**,**/logs/**,**/sample/**" \
-    /d:sonar.issue.ignore.multicriteria=tests \
+    /d:sonar.issue.ignore.multicriteria=tests,rS3776,rS107,rS3358 \
     /d:sonar.issue.ignore.multicriteria.tests.ruleKey="*" \
-    /d:sonar.issue.ignore.multicriteria.tests.resourceKey="test/**"
+    /d:sonar.issue.ignore.multicriteria.tests.resourceKey="test/**" \
+    /d:sonar.issue.ignore.multicriteria.rS3776.ruleKey="csharpsquid:S3776" \
+    /d:sonar.issue.ignore.multicriteria.rS3776.resourceKey="**" \
+    /d:sonar.issue.ignore.multicriteria.rS107.ruleKey="csharpsquid:S107" \
+    /d:sonar.issue.ignore.multicriteria.rS107.resourceKey="**" \
+    /d:sonar.issue.ignore.multicriteria.rS3358.ruleKey="csharpsquid:S3358" \
+    /d:sonar.issue.ignore.multicriteria.rS3358.resourceKey="**"
 echo
 
 info "## DOTNET RESTORE --------------------------------------------------------------"

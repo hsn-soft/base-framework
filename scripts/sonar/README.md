@@ -101,6 +101,7 @@ Only the packages under `src/` count. These are left out of the analysis and of 
 - `**/*.js`, `**/*.css` and `**/node_modules/**`: the analysis is for the C# of the repository, not for script and style files
 - only the `*.cs`, `*.js` and `*.css` files **under `src/`** are inspected (`/d:sonar.inclusions`): nothing else of the repository is looked at
 - the issues in `test/**` are ignored (`/d:sonar.issue.ignore.multicriteria`): `sonar.exclusions` only covers the main sources, and the scanner treats the `*.Tests` projects as test sources, so without this rule the test files would still get issues. The test files stay in the analysis, so the `.trx` results and the coverage still attach to them
+- three rules are switched off for the whole repository (the same `/d:sonar.issue.ignore.multicriteria` lines): `csharpsquid:S3776` (cognitive complexity), `csharpsquid:S107` (more than 7 parameters) and `csharpsquid:S3358` (nested ternary). The maintainer decided they do not pay for what they cost here; to bring one back, remove its `r<rule>` entry from the list and its two lines in both scripts
 
 The exclusion lists are the `/d:sonar.exclusions`, `/d:sonar.coverage.exclusions` and `/d:sonar.issue.ignore.multicriteria` lines in both scripts; keep the two scripts in
 sync when you change one.
