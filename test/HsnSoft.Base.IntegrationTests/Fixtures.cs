@@ -67,8 +67,8 @@ public sealed class MongoFixture : ContainerFixture<MongoDbContainer>
     // the server looks for expired documents every minute by default; every second here, so the test that waits for it does not wait a minute
     protected override MongoDbContainer Create() => new MongoDbBuilder("mongo:7.0").WithCommand("--setParameter", "ttlMonitorSleepSecs=1").Build();
 
-    /// <summary>The url of a database no other test has.</summary>
-    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToString();
+    /// <summary>The url of a database no other test has. <c>.ToMongoUrl().Url</c>, not <c>ToString()</c>: since MongoDB.Driver 3.14.2 the latter hides the user and the password (<c>&lt;redacted&gt;</c>) and the url cannot log in.</summary>
+    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToMongoUrl().Url;
 }
 
 /// <summary>A MongoDB that is a replica set (of one member): the only kind that has transactions. The tests of the transactions of the repository use it; the others use the standalone <see cref="MongoFixture"/>.</summary>
@@ -76,8 +76,8 @@ public sealed class MongoReplicaSetFixture : ContainerFixture<MongoDbContainer>
 {
     protected override MongoDbContainer Create() => new MongoDbBuilder("mongo:7.0").WithReplicaSet().Build();
 
-    /// <summary>The url of a database no other test has.</summary>
-    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToString();
+    /// <summary>The url of a database no other test has. <c>.ToMongoUrl().Url</c>, not <c>ToString()</c>: since MongoDB.Driver 3.14.2 the latter hides the user and the password (<c>&lt;redacted&gt;</c>) and the url cannot log in.</summary>
+    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToMongoUrl().Url;
 }
 
 public sealed class RedisFixture : ContainerFixture<RedisContainer>
