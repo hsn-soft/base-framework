@@ -4,11 +4,11 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using MongoDB.Driver;
 using Testcontainers.Azurite;
 using Testcontainers.Kafka;
-using Testcontainers.Minio;
 using Testcontainers.MongoDb;
 using Testcontainers.MsSql;
 using Testcontainers.MySql;
@@ -67,8 +67,8 @@ public sealed class MongoFixture : ContainerFixture<MongoDbContainer>
     // the server looks for expired documents every minute by default; every second here, so the test that waits for it does not wait a minute
     protected override MongoDbContainer Create() => new MongoDbBuilder("mongo:7.0").WithCommand("--setParameter", "ttlMonitorSleepSecs=1").Build();
 
-    /// <summary>The url of a database no other test has.</summary>
-    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToString();
+    /// <summary>The url of a database no other test has. <c>.ToMongoUrl().Url</c>, not <c>ToString()</c>: since MongoDB.Driver 3.14.2 the latter hides the user and the password (<c>&lt;redacted&gt;</c>) and the url cannot log in.</summary>
+    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToMongoUrl().Url;
 }
 
 /// <summary>A MongoDB that is a replica set (of one member): the only kind that has transactions. The tests of the transactions of the repository use it; the others use the standalone <see cref="MongoFixture"/>.</summary>
@@ -76,8 +76,8 @@ public sealed class MongoReplicaSetFixture : ContainerFixture<MongoDbContainer>
 {
     protected override MongoDbContainer Create() => new MongoDbBuilder("mongo:7.0").WithReplicaSet().Build();
 
-    /// <summary>The url of a database no other test has.</summary>
-    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToString();
+    /// <summary>The url of a database no other test has. <c>.ToMongoUrl().Url</c>, not <c>ToString()</c>: since MongoDB.Driver 3.14.2 the latter hides the user and the password (<c>&lt;redacted&gt;</c>) and the url cannot log in.</summary>
+    public string NewUrl() => new MongoUrlBuilder(Container.GetConnectionString()) { DatabaseName = $"t{Guid.NewGuid():N}", AuthenticationSource = "admin" }.ToMongoUrl().Url;
 }
 
 public sealed class RedisFixture : ContainerFixture<RedisContainer>
@@ -85,9 +85,28 @@ public sealed class RedisFixture : ContainerFixture<RedisContainer>
     protected override RedisContainer Create() => new RedisBuilder("redis:7").Build();
 }
 
-public sealed class MinioFixture : ContainerFixture<MinioContainer>
+/// <summary>
+/// A MinIO (the S3 of the blob store tests). It is a generic container, not <c>Testcontainers.Minio</c>: that module is built against an older Testcontainers core and fails to load (<see cref="MissingMethodException"/>) with the newer one,
+/// and it has no newer release. The root user and the password are the ones the module used.
+/// </summary>
+public sealed class MinioFixture : ContainerFixture<IContainer>
 {
-    protected override MinioContainer Create() => new MinioBuilder(Support.MinioImage).Build();
+    private const int ApiPort = 9000;
+
+    public string AccessKey => "minioadmin";
+
+    public string SecretKey => "minioadmin";
+
+    /// <summary>The host and port the tests connect to.</summary>
+    public string HostAndPort => $"{Container.Hostname}:{Container.GetMappedPublicPort(ApiPort)}";
+
+    protected override IContainer Create() => new ContainerBuilder(Support.MinioImage)
+        .WithPortBinding(ApiPort, true)
+        .WithEnvironment("MINIO_ROOT_USER", AccessKey)
+        .WithEnvironment("MINIO_ROOT_PASSWORD", SecretKey)
+        .WithCommand("server", "/data")
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPath("/minio/health/ready").ForPort(ApiPort)))
+        .Build();
 }
 
 public sealed class AzuriteFixture : ContainerFixture<AzuriteContainer>
@@ -108,6 +127,8 @@ public sealed class MongoTlsFixture : ContainerFixture<IContainer>
 {
     private const int MongoPort = 27017;
 
+    private const UnixFileModes ReadableByAll = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.GroupRead | UnixFileModes.OtherRead;
+
     public string CaPem { get; private set; } = string.Empty;
 
     public string OtherCaPem { get; private set; } = string.Empty;
@@ -122,8 +143,8 @@ public sealed class MongoTlsFixture : ContainerFixture<IContainer>
         OtherCaPem = MakeCertificates().Ca;
         return new ContainerBuilder("mongo:7.0")
             .WithPortBinding(MongoPort, true)
-            .WithResourceMapping(Encoding.ASCII.GetBytes(server), "/certs/server.pem", 0b110_100_100 /* rw-r--r--: the server runs as another user than the one that owns the file */)
-            .WithResourceMapping(Encoding.ASCII.GetBytes(ca), "/certs/ca.pem", 0b110_100_100)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(server), FilePath.Of("/certs/server.pem"), (uint)ReadableByAll /* rw-r--r--: the server runs as another user than the one that owns the file */)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(ca), FilePath.Of("/certs/ca.pem"), (uint)ReadableByAll)
             .WithCommand("mongod", "--tlsMode", "requireTLS", "--tlsCertificateKeyFile", "/certs/server.pem", "--tlsCAFile", "/certs/ca.pem", "--tlsAllowConnectionsWithoutCertificates", "--bind_ip_all")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Waiting for connections"))
             .Build();

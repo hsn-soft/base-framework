@@ -28,7 +28,7 @@ public static class BlobPaths
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         CheckPart(container, nameof(container));
-        ArgumentException.ThrowIfNullOrWhiteSpace(name, nameof(name));
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         string[] parts = name.Split('/');
         foreach (string part in parts)

@@ -251,12 +251,10 @@ public class MongoRepository<TEntity, TKey>(IMongoDatabase database, MongoEntity
         if (models.Count > 0)
         {
             // a document that is removed for good leaves nothing to ask afterwards, so a batch that removes any is checked first (one read of the keys): the failure names exactly the records that are not there or not current, and nothing is removed
-            if (models.Any(model => model is DeleteOneModel<TEntity>))
+            if (models.Any(model => model is DeleteOneModel<TEntity>)
+                && await FindProblemsAsync(targets, cancellationToken).ConfigureAwait(false) is { } problem)
             {
-                if (await FindProblemsAsync(targets, cancellationToken).ConfigureAwait(false) is { } problem)
-                {
-                    throw problem;
-                }
+                throw problem;
             }
 
             BulkWriteResult<TEntity> result = await BulkWrite(models, cancellationToken).ConfigureAwait(false);

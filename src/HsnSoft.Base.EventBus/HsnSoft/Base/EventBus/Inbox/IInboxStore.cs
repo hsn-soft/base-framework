@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -37,4 +38,5 @@ public interface IInboxStore
 }
 
 /// <summary>Said by <c>AddEventInbox</c>: the service has an inbox, and the dispatcher uses it.</summary>
+[SuppressMessage("Major Code Smell", "S2094", Justification = "A marker: its registration in the container is the message.")]
 public sealed class InboxEnabled;

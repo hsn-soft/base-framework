@@ -15,7 +15,6 @@
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Testcontainers.Azurite" />
         <PackageReference Include="Testcontainers.Kafka" />
-        <PackageReference Include="Testcontainers.Minio" />
         <PackageReference Include="Testcontainers.MongoDb" />
         <PackageReference Include="Testcontainers.MsSql" />
         <PackageReference Include="Testcontainers.MySql" />

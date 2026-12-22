@@ -31,13 +31,14 @@ internal static class NLogMessage
 
         string template = logEvent.Message;
         StringBuilder text = new(template.Length + 32);
-        for (int index = 0; index < template.Length; index++)
+        int index = 0;
+        while (index < template.Length)
         {
             char character = template[index];
             if (character is '{' or '}' && index + 1 < template.Length && template[index + 1] == character)
             {
                 text.Append(character);
-                index++;
+                index += 2;
                 continue;
             }
 
@@ -45,11 +46,12 @@ internal static class NLogMessage
             if (close < 0)
             {
                 text.Append(character);
+                index++;
                 continue;
             }
 
             text.Append(Placeholder(template[(index + 1)..close], parameters, template[index..(close + 1)]));
-            index = close;
+            index = close + 1;
         }
 
         return text.ToString();

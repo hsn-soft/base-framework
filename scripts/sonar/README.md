@@ -13,14 +13,14 @@ while you work.
 
 ## What you need
 
-- **A running SonarQube** at `http://localhost:8031`. Start it with the compose file of this repository (it needs the
+- **A running SonarQube** at `http://localhost:9002`. Start it with the compose file of this repository (it needs the
   `infra-postgres` container and the `local.infrastructure-network` network of your local infrastructure):
 
   ```bash
   docker compose -f docker/sonarqube.compose.yml up -d
   ```
 
-  The first start takes about a minute. Log in at `http://localhost:8031` (`admin` / `admin` on a fresh install; SonarQube asks you to
+  The first start takes about a minute. Log in at `http://localhost:9002` (`admin` / `admin` on a fresh install; SonarQube asks you to
   change the password).
 - **A token.** In SonarQube: *My Account > Security > Generate Tokens* (type *User token*). Treat it like a password and never
   commit it. Keep it in `scripts/sonar/.env` (next to the scripts; copy `.env.example` and fill in `SONAR_TOKEN=`). Git ignores
@@ -49,11 +49,11 @@ Without a `.env` file, pass the token through the environment instead: `SONAR_TO
 | Setting | Default | Meaning |
 |---|---|---|
 | `SONAR_TOKEN` | required (`.env` or environment) | Token of the user that owns the analysis |
-| `SONAR_HOST_URL` | `http://localhost:8031` | Where SonarQube runs |
+| `SONAR_HOST_URL` | `http://localhost:9002` | Where SonarQube runs |
 | `SONAR_PROJECT_KEY` | `hsnsoft-base-framework` | The project key; the project is created on the first analysis |
 
 A full run takes about 3-4 minutes. When it ends it prints the dashboard link, e.g.
-`http://localhost:8031/dashboard?id=hsnsoft-base-framework`. SonarQube processes the uploaded report in the background, so the
+`http://localhost:9002/dashboard?id=hsnsoft-base-framework`. SonarQube processes the uploaded report in the background, so the
 numbers may appear a few seconds after the script finishes.
 
 Before the closing banner the scripts print an overview like the dashboard's: quality gate, security / reliability /
@@ -100,8 +100,10 @@ Only the packages under `src/` count. These are left out of the analysis and of 
 - `**/Migrations/**`, `**/tmp/**`, files named `*Test*`
 - `**/*.js`, `**/*.css` and `**/node_modules/**`: the analysis is for the C# of the repository, not for script and style files
 - only the `*.cs`, `*.js` and `*.css` files **under `src/`** are inspected (`/d:sonar.inclusions`): nothing else of the repository is looked at
+- the issues in `test/**` are ignored (`/d:sonar.issue.ignore.multicriteria`): `sonar.exclusions` only covers the main sources, and the scanner treats the `*.Tests` projects as test sources, so without this rule the test files would still get issues. The test files stay in the analysis, so the `.trx` results and the coverage still attach to them
+- three rules are switched off for the whole repository (the same `/d:sonar.issue.ignore.multicriteria` lines): `csharpsquid:S3776` (cognitive complexity), `csharpsquid:S107` (more than 7 parameters) and `csharpsquid:S3358` (nested ternary). The maintainer decided they do not pay for what they cost here; to bring one back, remove its `r<rule>` entry from the list and its two lines in both scripts
 
-The exclusion lists are the `/d:sonar.exclusions` and `/d:sonar.coverage.exclusions` lines in both scripts; keep the two scripts in
+The exclusion lists are the `/d:sonar.exclusions`, `/d:sonar.coverage.exclusions` and `/d:sonar.issue.ignore.multicriteria` lines in both scripts; keep the two scripts in
 sync when you change one.
 
 ## Troubleshooting

@@ -247,7 +247,7 @@ public sealed partial class PuppeteerBrowserRenderer : IBrowserRenderer, IAsyncD
         // every request of the page, the redirects and what the scripts fetch included, is decided by the policy and by what the request leaves unloaded
         await page.SetRequestInterceptionAsync(true).ConfigureAwait(false);
         BrowserResources blocked = request.BlockedResources;
-        page.Request += (_, args) => _ = DecideAsync(args.Request, blocked, cancellationToken);
+        page.Request += (sender, args) => _ = DecideAsync(args.Request, blocked, cancellationToken);
 
         NavigationOptions navigation = new() { WaitUntil = [WaitFor(request.WaitUntil)], Timeout = (int)TimeSpan.FromSeconds(_options.NavigationTimeoutSeconds).TotalMilliseconds };
         IResponse? response = null;
@@ -398,8 +398,10 @@ public sealed partial class PuppeteerBrowserRenderer : IBrowserRenderer, IAsyncD
             Timeout = (int)TimeSpan.FromSeconds(_options.OperationTimeoutSeconds).TotalMilliseconds,
         };
 
-        for (int attempt = 1; ; attempt++)
+        int attempt = 0;
+        while (true)
         {
+            attempt++;
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
